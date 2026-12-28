@@ -1,0 +1,22 @@
+name = "hatamorderbot-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[vars]
+CHANNEL_USERNAME = "@hatammusic"
+FRONTEND_URL = "https://hatamorderbot-preview.pages.dev"
+# One-time admin claim codes — SHA-256 hashes only, plaintext never committed.
+# Owner/Hatam send "/claim <code>" to the bot once; role is stored in D1 admins.
+CLAIM_CODE_OWNER_HASH = "14cf306a3d6919615220446aaa43dc64abf4cbd95768c4d954f2fc010a205f50"
+CLAIM_CODE_HATAM_HASH = "7a40eaefb196b41d1a572b1923e96de5b020a86de2ce419af4d1d47ecccc24ee"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hatamorderbot"
+database_id = "91019f41-1a2a-4945-b2a4-74e855478dda"
+
+# Secrets (set in Cloudflare dashboard, NEVER commit):
+#   BOT_TOKEN  — Workers & Pages → hatamorderbot-api → Settings →
+#                Variables and Secrets → Add → Secret
+#   ADMIN_IDS  — comma-separated numeric Telegram IDs (send /whoami to the bot)

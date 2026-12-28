@@ -1,11 +1,47 @@
 # Hatam order 🎧 — مینی‌اپ سفارش استودیو حاتم
 
-Telegram Mini App for ordering music-studio services (ضبط / میکس و مسترینگ /
-آهنگسازی / پکیج کامل), rebuilt from scratch. FastAPI + SQLite backend,
-vanilla HTML/CSS/JS frontend (RTL Persian, B Yekan primary font with YekanBakh fallback, dark brown + gold).
+## معماری زنده (سرورلس — همه‌چیز روی کلادفلر خودت)
 
-> Font files (`static/BYekan.ttf`, `static/YekanBakh.ttf`) are binary and are not pushed through the GitHub connector — drop them into `static/` locally if missing.
+- **فرانت‌اند:** Cloudflare Pages — https://hatamorderbot-preview.pages.dev/
+  (فایل‌های `static/` + `index.html` ریشه؛ بدون mock)
+- **بک‌اند:** Cloudflare Worker — `worker/src/index.js`
+  https://hatamorderbot-api.raja-assistant-api.workers.dev (`/health` برای وضعیت)
+- **دیتابیس:** Cloudflare D1 به اسم `hatamorderbot` (سفارش‌ها، فایل‌ها، تنظیمات، مدیرها)
+- **فایل نمونه مشتری:** با Bot API برای مدیرها ارسال می‌شه و `file_id` تلگرام
+  توی D1 ذخیره می‌شه (R2 روی اکانت فعال نیست)؛ دانلود از `/api/files/:id`.
+- **ربات:** webhook روی Worker (`/telegram/webhook`) — `/start` دکمه مینی‌اپ می‌ده،
+  `/whoami` آیدی عددی رو می‌گه، `/claim <code>` دسترسی مدیریت رو فعال می‌کنه.
+- نسخه FastAPI (`app/`) برای اجرای محلی/اذیت‌کردن روی لپ‌تاپ مونده.
 
+### قدم‌های تو (یک‌بار)
+
+1. **سکرت‌ها:** داشبورد Cloudflare ← Workers & Pages ← `hatamorderbot-api` ←
+   Settings ← Variables and Secrets ← Add ← نوع **Secret**:
+   - `BOT_TOKEN` — توکن @hatamorderbot از @BotFather
+   - `ADMIN_IDS` — آیدی عددی مدیرها با کاما (اختیاری اگه از کد claim استفاده می‌کنی)
+2. **کدهای مدیریت (claim):** دو کد یک‌بارمصرف هست (یکی مالک، یکی حاتم) که
+   جدا بهت داده شدن و هیچ‌جا کامیت نشدن — فقط هش SHA-256 اون‌ها توی
+   `worker/wrangler.toml` هست. هر نفر کدش رو با `/claim <code>` به ربات
+   می‌فرسته؛ نقشش توی جدول `admins` دیتابیس D1 ثبت می‌شه و کد دیگه کار نمی‌کنه.
+   تب «مدیریت» فقط برای مدیرها دیده می‌شه و API مدیریت هم سمت سرور 403 می‌ده.
+3. **دکمه منوی ربات:** توی BotFather: `/mybots` ← ربات ← Bot Settings ←
+   Menu Button ← آدرس https://hatamorderbot-preview.pages.dev/
+   (اگه دکمه منو/وب‌هوک ست نشده بود، با توکن خودت این دو تا رو بزن:)
+   ```bash
+   curl "https://api.telegram.org/bot$BOT_TOKEN/setChatMenuButton" -H 'Content-Type: application/json' \
+     -d '{"menu_button":{"type":"web_app","text":"ثبت سفارش 🎧","web_app":{"url":"https://hatamorderbot-preview.pages.dev/"}}}'
+   curl "https://api.telegram.org/bot$BOT_TOKEN/setWebhook" -H 'Content-Type: application/json' \
+     -d '{"url":"https://hatamorderbot-api.raja-assistant-api.workers.dev/telegram/webhook","allowed_updates":["message"]}'
+   ```
+
+### دیپلوی دوباره
+
+```bash
+cd worker && npx wrangler deploy   # بک‌اند
+# فرانت: static/ رو روی پروژه Pages به اسم hatamorderbot-preview آپلود کن
+```
+
+---
 ## اجرا روی سیستم خودت (اوبونتو)
 
 ```bash

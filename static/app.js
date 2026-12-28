@@ -2,6 +2,7 @@
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
+const API_BASE = "https://hatamorderbot-api.raja-assistant-api.workers.dev";
 const state = { config: null, tab: "home", service: null };
 const $app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -11,7 +12,7 @@ function headers() {
   return tg?.initData ? { "X-Telegram-Init-Data": tg.initData } : {};
 }
 async function api(path, opts = {}) {
-  const res = await fetch(path, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
+  const res = await fetch(API_BASE + path, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || res.statusText);
   return data;
@@ -43,7 +44,7 @@ function orderCard(order, admin = false) {
   const files = order.files || [];
   const fileLinks = files.map((f) =>
     f.size > 0
-      ? `<a href="/api/files/${f.id}" target="_blank">${esc(f.filename)}</a>`
+      ? `<a href="${API_BASE}/api/files/${f.id}" target="_blank">${esc(f.filename)}</a>`
       : `<span>${esc(f.filename)}</span>`).join("، ");
   let actions = "";
   if (admin) {
@@ -297,7 +298,7 @@ async function viewAdmin() {
   } catch (e) {
     $app.innerHTML = `<h2 class="page-title">مدیریت سفارش‌ها 🎧</h2>
       <section class="card"><p>این بخش فقط برای مدیره. 🔒</p>
-      <p class="muted">آیدی تلگرامت رو توی ADMIN_IDS فایل .env بذار.</p></section>`;
+      <p class="muted">آیدی عددی تلگرامت باید توی ADMIN_IDS روی کلادفلر باشه (با /whoami به ربات بگیرش).</p></section>`;
   }
 }
 
@@ -317,8 +318,8 @@ document.querySelectorAll("#bottom-nav button").forEach((b) =>
 (async () => {
   try {
     state.config = await api("/api/config");
-    if (!state.config.is_admin)
-      document.querySelector('[data-tab="admin"]').style.display = "none";
+    document.querySelector('[data-tab="admin"]').style.display =
+      state.config.is_admin ? "" : "none";
     viewHome();
   } catch (e) {
     $app.innerHTML = `<section class="card"><p>خطا در بارگذاری: ${esc(e.message)}</p></section>`;
