@@ -158,6 +158,29 @@ export default {
         return json(env, { ok: missing.length === 0, missing,
           hint: missing.length ? "Set secrets: Cloudflare dashboard → Workers & Pages → hatamorderbot-api → Settings → Variables and Secrets" : "ready" });
       }
+      // Protected one-shot Telegram setup: owner claim code (hash in vars)
+      // authorizes using env.BOT_TOKEN server-side to verify the bot and
+      // point webhook + menu button at this Worker / the Pages frontend.
+      if (path === "/api/setup/telegram" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const hash = body.code ? await sha256Hex(String(body.code).trim()) : "";
+        if (!env.CLAIM_CODE_OWNER_HASH || hash !== env.CLAIM_CODE_OWNER_HASH)
+          return err(env, 403, "کد نامعتبره");
+        if (!env.BOT_TOKEN)
+          return err(env, 503, "BOT_TOKEN secret not set yet — Cloudflare dashboard → Workers & Pages → hatamorderbot-api → Settings → Variables and Secrets → Add Secret BOT_TOKEN");
+        const me = await botApi(env, "getMe", {});
+        if (!me?.ok) return json(env, { ok: false, step: "getMe", telegram: me }, 502);
+        if (me.result?.username !== "hatamorderbot")
+          return json(env, { ok: false, step: "getMe", detail: `token belongs to @${me.result?.username}, not @hatamorderbot` }, 502);
+        const webhook = await botApi(env, "setWebhook", {
+          url: "https://hatamorderbot-api.raja-assistant-api.workers.dev/telegram/webhook" });
+        const menuButton = await botApi(env, "setChatMenuButton", {
+          menu_button: { type: "web_app", text: "ثبت سفارش",
+            web_app: { url: "https://hatamorderbot-preview.pages.dev/" } } });
+        return json(env, { ok: !!(webhook?.ok && menuButton?.ok),
+          bot: { id: me.result.id, username: me.result.username },
+          webhook, menu_button: menuButton });
+      }
       if (!env.DB) return err(env, 503, "D1 binding DB missing");
       await initDb(env);
       const channel = env.CHANNEL_USERNAME || "@hatammusic";
