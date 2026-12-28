@@ -170,7 +170,7 @@ export default {
           return err(env, 503, "BOT_TOKEN secret not set yet — Cloudflare dashboard → Workers & Pages → hatamorderbot-api → Settings → Variables and Secrets → Add Secret BOT_TOKEN");
         const me = await botApi(env, "getMe", {});
         if (!me?.ok) return json(env, { ok: false, step: "getMe", telegram: me }, 502);
-        if (me.result?.username !== "hatamorderbot")
+        if ((me.result?.username || "").toLowerCase() !== "hatamorderbot")
           return json(env, { ok: false, step: "getMe", detail: `token belongs to @${me.result?.username}, not @hatamorderbot` }, 502);
         const webhook = await botApi(env, "setWebhook", {
           url: "https://hatamorderbot-api.raja-assistant-api.workers.dev/telegram/webhook" });
