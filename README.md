@@ -2,7 +2,9 @@
 
 Telegram Mini App for ordering music-studio services (ضبط / میکس و مسترینگ /
 آهنگسازی / پکیج کامل), rebuilt from scratch. FastAPI + SQLite backend,
-vanilla HTML/CSS/JS frontend (RTL Persian, YekanBakh, dark brown + gold).
+vanilla HTML/CSS/JS frontend (RTL Persian, B Yekan primary font with YekanBakh fallback, dark brown + gold).
+
+> Font files (`static/BYekan.ttf`, `static/YekanBakh.ttf`) are binary and are not pushed through the GitHub connector — drop them into `static/` locally if missing.
 
 ## اجرا روی سیستم خودت (اوبونتو)
 
